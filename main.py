@@ -114,3 +114,87 @@ print(combined[rolling_columns].isnull().sum())
 
 print("\nRecords with all rolling features available:")
 print(combined[rolling_columns].notna().all(axis=1).sum())
+
+
+print("\nSeparating the home and away records:")
+
+home = combined[combined["h_a"] == "h"].copy()
+away = combined[combined["h_a"] == "a"].copy()
+
+print("Home records:", len(home))
+print("Away records:", len(away))
+
+print("\nExample of home records:")
+print(home[["season", "team", "date", "scored", "missed", "xG", "xGA"]].head())
+
+print("\nExample away records:")
+print(away[["season", "team", "date", "scored", "missed", "xG", "xGA"]].head())
+
+
+print("\nidentifying potential matches:")
+
+candidates = home.merge(
+    away,
+    left_on=["season", "date", "scored", "missed"],
+    right_on=["season", "date", "missed", "scored"],
+    suffixes=("_home", "_away")
+)
+print("Potential matches:", len(candidates))
+print("Example matches:")
+print(candidates[
+    ["season", "date", "team_home", "team_away",
+     "scored_home", "scored_away"]
+].head(10).to_string(index=False))
+
+
+print("\nRefining fixture matches using xG and xGA:")
+tolerance = 0.00001
+fixtures = candidates[
+    ((candidates["xG_home"] - candidates["xGA_away"]).abs() <= tolerance)
+    &
+    ((candidates["xGA_home"] - candidates["xG_away"]).abs() <= tolerance)].copy()
+print("Matches after new validation:", len(fixtures))
+print("\nRefined fixture match:")
+print(fixtures[
+    ["season", "date", "team_home", "team_away",
+     "scored_home", "scored_away",
+     "xG_home", "xG_away"]
+].head(10).to_string(index=False))
+
+
+print("\nValidating unique fixture pairings:")
+
+home_duplicates = fixtures.duplicated(
+    subset=["season", "team_home", "date"]
+).sum()
+
+away_duplicates = fixtures.duplicated(
+    subset=["season", "team_away", "date"]
+).sum()
+
+print("Duplicate home records:", home_duplicates)
+print("Duplicate away records:", away_duplicates)
+
+print("Unmatched home records:", 
+    len(home) - len(fixtures.drop_duplicates(
+        subset=["season", "team_home", "date"]
+    )))
+print("Unmatched away records:",
+    len(away) - len(fixtures.drop_duplicates(
+        subset=["season", "team_away", "date"]
+    )))
+print("Teams matched against themselves:",
+    (fixtures["team_home"] == fixtures["team_away"]).sum())
+
+print("\nFixtures per season:")
+print(fixtures.groupby("season").size())
+
+print("\nValidating home and away team combos:")
+
+team_pair_counts = fixtures.groupby(
+    ["season", "team_home", "team_away"]
+).size()
+
+print("Unique team combinations:", len(team_pair_counts))
+print("nTeam combinations not occuring exactly once:")
+print(team_pair_counts[team_pair_counts!= 1])
