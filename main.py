@@ -83,3 +83,34 @@ combined = combined.sort_values(by=["season", "team", "date"]).reset_index(drop=
 
 print(combined[["season","team","date","scored","xG"]].head(10))
 
+
+
+print("\nCalculating previous 5 match average")
+
+features = {
+    "scored": "goals_last5",
+    "missed": "conceded_last5",
+    "xG": "xg_last5",
+    "xGA": "xga_last5"
+}
+for original, new_name in features.items():
+    combined[new_name] = combined.groupby(
+        ["season", "team"]
+    )[original].transform(
+        lambda values: values.shift(1).rolling(5, min_periods=5).mean()
+    )
+
+print(
+    combined[
+        ["team", "date", "goals_last5", "xg_last5"]
+    ].head(8)
+)
+
+print("\nMissing values in rolling features:")
+
+rolling_columns = ["goals_last5", "conceded_last5", "xg_last5", "xga_last5"]
+
+print(combined[rolling_columns].isnull().sum())
+
+print("\nRecords with all rolling features available:")
+print(combined[rolling_columns].notna().all(axis=1).sum())
