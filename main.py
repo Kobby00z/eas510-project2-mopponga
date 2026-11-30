@@ -198,3 +198,116 @@ team_pair_counts = fixtures.groupby(
 print("Unique team combinations:", len(team_pair_counts))
 print("nTeam combinations not occuring exactly once:")
 print(team_pair_counts[team_pair_counts!= 1])
+
+
+print("\nCreating target variable:")
+fixtures["target"] = "D"
+
+fixtures.loc[
+    fixtures["scored_home"] > fixtures["scored_away"],
+    "target"
+] = "H"
+
+fixtures.loc[
+    fixtures["scored_home"] < fixtures["scored_away"],
+    "target"
+] = "A"
+
+print("\Example of target values:")
+
+print(fixtures[
+    ["team_home", "team_away", "scored_home", "scored_away", "target"]
+].head(10).to_string(index=False))
+
+print("\nMatch outcome distribution:")
+print(fixtures["target"].value_counts())
+
+
+print("\nRemoving fixtures without enough data:")
+required_features = ["goals_last5_home", "conceded_last5_home", "xg_last5_home", "xga_last5_home", "goals_last5_away", "conceded_last5_away", "xg_last5_away", "xga_last5_away"]
+
+model_data = fixtures.dropna(
+    subset = required_features
+).copy()
+
+print("Fixtures before filtering:", len(fixtures))
+print("Fixtures after filtering:", len(model_data))
+print("Fixtures removed:", len(fixtures) - len(model_data))
+
+print("\nRemaining missing feature values:")
+print(model_data[required_features].isnull().sum())
+print("\nRemaining fixtures per season:")
+print(model_data.groupby("season").size())
+
+
+
+print("\nDefining the feature sets to be compared:")
+
+goals_features = ["goals_last5_home", "conceded_last5_home", "goals_last5_away", "conceded_last5_away"]
+xg_features = ["xg_last5_home", "xga_last5_home", "xg_last5_away", "xga_last5_away"]
+X_goals = model_data[goals_features].copy()
+X_xg = model_data[xg_features].copy()
+y = model_data["target"].copy()
+
+print("Actual goals feature set shape:", X_goals.shape)
+print("Expected goals feature set shape:", X_xg.shape)
+print("Target variable shape:", y.shape)
+
+print("\nActual goals feature set:")
+print(X_goals.head().to_string(index=False))
+
+print("\nExpected goals feature set:")
+print(X_xg.head().to_string(index=False))
+
+print("\nTrain/test split:")
+
+train_mask = model_data["season"] <= 2019
+test_mask = model_data["season"] >= 2020
+X_goals_train = X_goals.loc[train_mask]
+X_goals_test = X_goals.loc[test_mask]
+
+X_xg_train = X_xg.loc[train_mask]
+X_xg_test = X_xg.loc[test_mask]
+
+y_train = y.loc[train_mask]
+y_test = y.loc[test_mask]
+
+
+print("Actual goals training shape:", X_goals_train.shape)
+print("Actual goals testing shape:", X_goals_test.shape)
+
+print("Expected goals training shape:", X_xg_train.shape)
+print("Expected goals testing shape:", X_xg_test.shape)
+
+print("Training target shape:", y_train.shape)
+print("Testing target.shape:", y_test.shape)
+
+print("\nTraining seasons:")
+print(sorted(model_data.loc[train_mask, "season"].unique()))
+
+print("\nTesting seasons:")
+print(sorted(model_data.loc[test_mask, "season"].unique()))
+
+
+
+print("\nValidating train/test split:")
+
+overlap = X_goals_train.index.intersection(
+    X_goals_test.index
+)
+
+print("overlapping records:", len(overlap))
+
+latest_train_date = model_data.loc[train_mask, "date"].max()
+earliest_test_date = model_data.loc[test_mask, "date"].min()
+
+print("Latest training match:", latest_train_date)
+print("earliest testing match:", earliest_test_date)
+print("validate chronological split:", latest_train_date < earliest_test_date)
+
+print("Training datasets aligned:", X_goals_train.index.equals(y_train.index) and X_xg_train.index.equals(y_train.index))
+print("Testing datasets aligned:", X_goals_test.index.equals(y_test.index) and X_xg_test.index.equals(y_test.index))
+print("\nTraining outcome distribution:")
+print(y_train.value_counts())
+print("\nTesting outcome distribution:")
+print(y_test.value_counts())
