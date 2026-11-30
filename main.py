@@ -1,5 +1,7 @@
 from pathlib import Path
 import pandas as pd
+from sklearn.metrics import accuracy_score, f1_score
+from sklearn.metrics import confusion_matrix
 
 data_folder = Path("data/raw/football_data_csv")
 
@@ -311,3 +313,29 @@ print("\nTraining outcome distribution:")
 print(y_train.value_counts())
 print("\nTesting outcome distribution:")
 print(y_test.value_counts())
+
+print("\nEstablishing the majority class baseline:")
+majority_class = y_train.value_counts().idxmax()
+print("Majority class:", majority_class)
+baseline_predictions = [majority_class] * len(y_test)
+print("Number of baseline predictions:", len(baseline_predictions))
+
+print("First 10 baseline predictions:")
+print(baseline_predictions[:10])
+
+
+print("\nEvaluating majority class baseline:")
+baseline_accuracy = accuracy_score(y_test, baseline_predictions)
+
+baseline_f1 = f1_score(y_test, baseline_predictions, average="macro", zero_division=0)
+
+print("Baseline accuracy:", round(baseline_accuracy, 4))
+print("Baseline macro F1-score:", round(baseline_f1,4))
+
+
+print("\nBaseline confusion matrix:")
+class_labels = ["H","D","A"]
+baseline_cm = confusion_matrix(y_test, baseline_predictions, labels=class_labels)
+
+print("Class order:", class_labels)
+print(baseline_cm)
