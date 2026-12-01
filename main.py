@@ -2,6 +2,9 @@ from pathlib import Path
 import pandas as pd
 from sklearn.metrics import accuracy_score, f1_score
 from sklearn.metrics import confusion_matrix
+from sklearn.linear_model import LogisticRegression
+from sklearn.preprocessing import StandardScaler
+from sklearn.pipeline import Pipeline
 
 data_folder = Path("data/raw/football_data_csv")
 
@@ -339,3 +342,65 @@ baseline_cm = confusion_matrix(y_test, baseline_predictions, labels=class_labels
 
 print("Class order:", class_labels)
 print(baseline_cm)
+
+
+
+print("\nTraining logistic regression for the actual goals:")
+
+goals_lr = Pipeline([("scaler", StandardScaler()), ("model", LogisticRegression(max_iter=1000, random_state=42))])
+
+goals_lr.fit(X_goals_train, y_train)
+print("Actual goals logistic regression training complete")
+
+
+print("\nGenerating the actual goals model predictions:")
+goals_lr_predictions = goals_lr.predict(X_goals_test)
+print("Number of predictions:", len(goals_lr_predictions))
+print("first 10 predictions:")
+print(goals_lr_predictions[:10])
+
+print("\nPredicted outcome distribution:")
+print(pd.Series(goals_lr_predictions).value_counts())
+
+print("\nEvaluating actual goals logistic regression:")
+goals_lr_accuracy = accuracy_score(y_test, goals_lr_predictions)
+
+goals_lr_f1 = f1_score(y_test, goals_lr_predictions, average="macro", zero_division=0)
+
+print("Actual goals logistic regression accuracy:", round(goals_lr_accuracy, 4))
+print("Actual goals logistic regression macro f1 score:", round(goals_lr_f1, 4))
+
+print("\nConfusion matrix for actual goals logisti regression:")
+goals_lr_cm = confusion_matrix(y_test, goals_lr_predictions, labels=class_labels)
+print("Class order:", class_labels)
+print(goals_lr_cm)
+
+
+print("\nTraining xG logistic regression model:")
+xg_lr = Pipeline([("scaler", StandardScaler()), ("model", LogisticRegression(max_iter=1000, random_state=42))])
+xg_lr.fit(X_xg_train, y_train)
+print("Expected goals logistic regression training is complete")
+
+print("\nGenerating xG model predictions:")
+xg_lr_predictions = xg_lr.predict(X_xg_test)
+print("Number of predictions:", len(xg_lr_predictions))
+print("First 10 preditions:")
+print(xg_lr_predictions[:10])
+print("\nPredicted outcome distribution:")
+print(pd.Series(xg_lr_predictions).value_counts())
+
+print("\nEvaluating xg logistic regression:")
+xg_lr_accuracy = accuracy_score(y_test, xg_lr_predictions)
+
+xg_lr_f1 = f1_score(y_test, xg_lr_predictions, average="macro",zero_division=0)
+print("xG logistic regression accuracy:", round(xg_lr_accuracy,4))
+print("xG logistic regression macro f1 score:", round(xg_lr_f1, 4))
+
+print("\nExpecred goals logistic regression confusion matrix:")
+xg_lr_cm = confusion_matrix(y_test, xg_lr_predictions, labels=class_labels)
+print("Class order:", class_labels)
+print(xg_lr_cm)
+
+print("\nLogistic regression results comparison:")
+lr_results = pd.DataFrame({"Model": ["Majority class baseline","Logistic regression for goals", "Logistic regression for xG"], "Accuracy": [baseline_accuracy, goals_lr_accuracy, xg_lr_accuracy], "Macro F1":[baseline_f1, goals_lr_f1, xg_lr_f1]})
+print(lr_results.round(4).to_string(index=False))
