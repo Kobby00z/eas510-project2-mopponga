@@ -414,7 +414,7 @@ goals_rf = RandomForestClassifier(
 goals_rf.fit(X_goals_train, y_train)
 print("\nGoals random forest model trained successfully.")
 
-# complete random forest classifier predictions
+####  random forest classifier predictions next
 goals_rf_predictions = goals_rf.predict(X_goals_test)
 print("\nGoals random forest predictions:")
 print(goals_rf_predictions[:10])
@@ -467,3 +467,54 @@ print(xg_rf_cm)
 rf_results = pd.DataFrame({"Model": ["Majority class baseline", "Random forest for goals", "Random forest for xG"], "Accuracy": [baseline_accuracy, goals_rf_accuracy, xg_rf_accuracy], "macro F1": [baseline_f1, goals_rf_f1, xg_rf_f1]})
 print("\nRandom forest results comparison:")
 print(rf_results.round(4).to_string(index=False))
+
+final_results = pd.DataFrame({"Model": ["Majority class baseline", "Logistic regression for goals", "Logistic regression for xG", "Random forest for goals", "Random forest for xG"], "Accuracy": [baseline_accuracy, goals_lr_accuracy, xg_lr_accuracy, goals_rf_accuracy, xg_rf_accuracy], "Macro F1": [baseline_f1, goals_lr_f1, xg_lr_f1, goals_rf_f1, xg_rf_f1]})
+print("\nFinal model results comparison:")
+print(final_results.round(4).to_string(index=False))
+
+lr_accuracy_improvement = (xg_lr_accuracy - goals_lr_accuracy) * 100
+lr_f1_improvement = xg_lr_f1 - goals_lr_f1
+
+rf_accuracy_improvement = (xg_rf_accuracy - goals_rf_accuracy) * 100
+rf_f1_improvement = xg_rf_f1 - goals_rf_f1
+
+print("\nPerformance improvements from using xG:")
+print("\nLogistic Regression:")
+print("Accuracy improvement:", round(lr_accuracy_improvement, 2), "percentage points")
+print("Macro F1 improvement:", round(lr_f1_improvement, 4))
+
+print("\nRandom forest:")
+print("Accuracy improvement:", round(rf_accuracy_improvement, 2), "percentage points")
+print("Macro F1 improvement:", round(rf_f1_improvement, 4))
+
+
+results_folder = Path("results/full")
+results_folder.mkdir(parents=True, exist_ok=True)
+final_results.to_csv(
+    results_folder / "model_comparison.csv", index=False)
+
+
+confusion_matrices = {"baseline": baseline_cm, "goals_lr": goals_lr_cm, "xg_lr": xg_lr_cm, "goals_rf": goals_rf_conmatrix, "xg_rf": xg_rf_cm}
+for model_name, matrix in confusion_matrices.items():
+    matrix_df = pd.DataFrame( matrix, index=class_labels, columns=class_labels)
+    matrix_df.to_csv(results_folder / f"{model_name}_confusion_matrix.csv", index_label="Actual/Predicted")
+
+
+
+improvement_results = pd.DataFrame({
+    "Algorithm": [
+        "Logistic regression",
+        "Random forest"
+    ],
+    "Accuracy improvement (percentage points)": [
+        lr_accuracy_improvement,
+        rf_accuracy_improvement
+    ],
+    "Macro F1 improvement": [ lr_f1_improvement, rf_f1_improvement ]
+})
+
+improvement_results.to_csv(
+    results_folder / "xg_improvements.csv", index=False
+)
+
+print("\nxG performance improvements saved")
