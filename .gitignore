@@ -11,3 +11,6 @@ data/raw/
 .DS_Store
 
 .codio
+
+*.save
+*.save.*
