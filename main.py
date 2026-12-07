@@ -5,6 +5,7 @@ from sklearn.metrics import confusion_matrix
 from sklearn.linear_model import LogisticRegression
 from sklearn.preprocessing import StandardScaler
 from sklearn.pipeline import Pipeline
+from sklearn.ensemble import RandomForestClassifier
 
 data_folder = Path("data/raw/football_data_csv")
 
@@ -404,3 +405,65 @@ print(xg_lr_cm)
 print("\nLogistic regression results comparison:")
 lr_results = pd.DataFrame({"Model": ["Majority class baseline","Logistic regression for goals", "Logistic regression for xG"], "Accuracy": [baseline_accuracy, goals_lr_accuracy, xg_lr_accuracy], "Macro F1":[baseline_f1, goals_lr_f1, xg_lr_f1]})
 print(lr_results.round(4).to_string(index=False))
+
+
+goals_rf = RandomForestClassifier(
+    n_estimators = 100,
+    random_state = 42
+)
+goals_rf.fit(X_goals_train, y_train)
+print("\nGoals random forest model trained successfully.")
+
+# complete random forest classifier predictions
+goals_rf_predictions = goals_rf.predict(X_goals_test)
+print("\nGoals random forest predictions:")
+print(goals_rf_predictions[:10])
+print("\nNumber of predictions:")
+print(len(goals_rf_predictions))
+print("\nGoals random forest predictino distribution:")
+print(pd.Series(goals_rf_predictions).value_counts())
+
+goals_rf_accuracy = accuracy_score(
+    y_test, goals_rf_predictions
+)
+
+goals_rf_f1 = f1_score(
+    y_test, goals_rf_predictions, average="macro",zero_division=0)
+print("\nGoals random forest evaluation:")
+print("Accuracy:", round(goals_rf_accuracy, 4))
+print("Macro F1:", round(goals_rf_f1, 4))
+
+goals_rf_conmatrix = confusion_matrix(y_test, goals_rf_predictions, labels=class_labels)
+
+print("\nGoals random forest confusion matrix:")
+print("Class order:", class_labels)
+print(goals_rf_conmatrix)
+
+
+xg_rf = RandomForestClassifier(
+    n_estimators = 100, random_state = 42)
+xg_rf.fit(X_xg_train, y_train)
+xg_rf_predictions = xg_rf.predict(X_xg_test)
+print("\nxG random forest predictions:")
+print(xg_rf_predictions[:10])
+
+print("\nNumber of predictions:")
+print(len(xg_rf_predictions))
+print("\nxG random forest prediction distribution:")
+print(pd.Series(xg_rf_predictions).value_counts())
+
+xg_rf_accuracy = accuracy_score(y_test, xg_rf_predictions)
+xg_rf_f1 = f1_score(y_test, xg_rf_predictions, average="macro", zero_division=0)
+print("\nxG random forest evaluation:")
+print("Accuracy:", round(xg_rf_accuracy,4))
+print("Macro F1:", round(xg_rf_f1,4))
+
+xg_rf_cm = confusion_matrix(y_test, xg_rf_predictions, labels=class_labels)
+print("\nxG random forest confusion matrix:")
+print("Class order:", class_labels)
+print(xg_rf_cm)
+
+
+rf_results = pd.DataFrame({"Model": ["Majority class baseline", "Random forest for goals", "Random forest for xG"], "Accuracy": [baseline_accuracy, goals_rf_accuracy, xg_rf_accuracy], "macro F1": [baseline_f1, goals_rf_f1, xg_rf_f1]})
+print("\nRandom forest results comparison:")
+print(rf_results.round(4).to_string(index=False))
