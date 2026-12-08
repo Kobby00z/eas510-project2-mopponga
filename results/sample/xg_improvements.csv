@@ -1,0 +1,3 @@
+Algorithm,Accuracy improvement (percentage points),Macro F1 improvement
+Logistic regression,2.1341463414634108,0.02202133823996899
+Random forest,1.5243902439024404,0.0273193450015759
